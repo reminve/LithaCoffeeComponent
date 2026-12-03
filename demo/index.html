@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Démo — LithaCoffeeComponent (Fermeture + Ouverture)</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #141210;
+      color: #f3ece4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 1.25rem;
+      margin: 0;
+      padding: 1rem;
+    }
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      background: #c87d4b;
+      color: #141210;
+      border: none;
+      padding: 0.8rem 1.3rem;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    button:hover {
+      background: #e3a878;
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+  <h1>LithaCoffeeComponent — Démo Directe</h1>
+  <div class="actions">
+    <button id="btn-indeterminate">Lancer (Durée indéterminée - 3.5s)</button>
+    <button id="btn-determinate">Lancer (Progression 0 → 100 %)</button>
+    <button id="btn-modal">Lancer en mode Modale</button>
+  </div>
+
+  <script>
+    (function () {
+      const STYLES = `
+        @import url('https://fonts.googleapis.com/css2?family=Jersey+25&display=swap');
+        :host {
+          --litha-copper: #c87d4b;
+          --litha-copper-light: #e3a878;
+          --litha-steel-1: #2b2d30;
+          --litha-steel-2: #3b3e42;
+          --litha-steel-3: #222427;
+          --litha-font: 'Jersey 25', monospace, sans-serif;
+          display: block;
+          position: fixed;
+          inset: 0;
+          z-index: 9999;
+          pointer-events: none;
+          font-family: var(--litha-font);
+        }
+        .overlay {
+          position: fixed;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          opacity: 0;
+          visibility: hidden;
+          transition: opacity 0.25s ease, visibility 0.25s ease;
+          pointer-events: none;
+        }
+        .overlay.is-visible {
+          opacity: 1;
+          visibility: visible;
+          pointer-events: auto;
+        }
+        .overlay.is-modal {
+          background: rgba(10, 9, 8, 0.78);
+          backdrop-filter: blur(6px);
+          padding: 1rem;
+        }
+        .cabin-frame {
+          position: relative;
+          width: 100vw;
+          height: 100vh;
+          overflow: hidden;
+        }
+        .overlay.is-modal .cabin-frame {
+          width: min(920px, 95vw);
+          height: min(620px, 88vh);
+          border-radius: 14px;
+          border: 2px solid #3a3530;
+          box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
+        }
+        .cabin-frame.no-transition .door,
+        .cabin-frame.no-transition .header-lintel {
+          transition: none !important;
+        }
+        .header-lintel {
+          position: absolute;
+          top: 0; left: 0; right: 0;
+          height: 54px;
+          z-index: 30;
+          background: linear-gradient(180deg, #161514 0%, #24211e 100%);
+          border-bottom: 2px solid #0d0c0b;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+        }
+        .cabin-frame.doors-open .header-lintel {
+          transform: translateY(-100%);
+          opacity: 0;
+        }
+        .status-display {
+          background: #0b0a09;
+          border: 1.5px solid #3c3630;
+          border-radius: 6px;
+          padding: 4px 18px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          color: var(--litha-copper-light);
+          font-size: 1.25rem;
+          letter-spacing: 0.08em;
+        }
+        .status-dot {
+          width: 9px; height: 9px;
+          border-radius: 50%;
+          background: var(--litha-copper);
+          box-shadow: 0 0 8px var(--litha-copper);
+          animation: pulseDot 1.2s infinite ease-in-out;
+        }
+        .doors-container {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          z-index: 20;
+        }
+        .door {
+          position: relative;
+          width: 50%;
+          height: 100%;
+          background: linear-gradient(90deg, var(--litha-steel-3) 0%, var(--litha-steel-1) 18%, var(--litha-steel-2) 50%, var(--litha-steel-1) 82%, var(--litha-steel-3) 100%);
+          transition: transform 0.75s cubic-bezier(0.65, 0, 0.35, 1);
+          will-change: transform;
+        }
+        .door-left { border-right: 3px solid #0e0f10; transform: translateX(0%); }
+        .door-right {
+          border-left: 3px solid #0e0f10;
+          transform: translateX(0%);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .cabin-frame.doors-open .door-left { transform: translateX(-100%); }
+        .cabin-frame.doors-open .door-right { transform: translateX(100%); }
+        .litha-dispenser {
+          width: clamp(230px, 28vw, 310px);
+          background: linear-gradient(160deg, #1b1815 0%, #110f0d 100%);
+          border: 3px solid #3b352f;
+          border-radius: 14px;
+          padding: 16px 16px 18px;
+          box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 10px;
+        }
+        .litha-brand-header {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-bottom: 1px solid #2e2924;
+          padding-bottom: 8px;
+        }
+        .litha-logo { color: var(--litha-copper-light); font-size: 1.35rem; letter-spacing: 0.1em; }
+        .litha-sub { color: #9c8f82; font-size: 0.95rem; }
+        .cockpit-gauge-wrapper {
+          width: 112px; height: 112px;
+          background: #0b0a09;
+          border-radius: 50%;
+          border: 3px solid #49423b;
+          display: flex; align-items: center; justify-content: center;
+        }
+        .gauge-svg { width: 100%; height: 100%; }
+        .gauge-needle { transform-origin: 60px 60px; transition: transform 0.2s ease-out; }
+        .extraction-bay {
+          position: relative;
+          width: 100%; height: 155px;
+          background: radial-gradient(circle at 50% 25%, #2c251f 0%, #100e0c 85%);
+          border: 2px solid #2d2823;
+          border-radius: 10px;
+          display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+          overflow: hidden; padding-bottom: 10px;
+        }
+        .nozzle {
+          position: absolute; top: 0; width: 34px; height: 18px;
+          background: linear-gradient(90deg, #52565c, #8e949c, #494d52);
+          border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; z-index: 4;
+        }
+        .coffee-stream {
+          position: absolute; top: 18px; width: 5px; height: 112px;
+          background: linear-gradient(180deg, #7c4421 0%, #c87d4b 50%, #5e3014 100%);
+          border-radius: 99px; opacity: 0; transition: opacity 0.2s ease; z-index: 2;
+        }
+        .coffee-stream.is-flowing { opacity: 1; }
+        .glass-cup {
+          position: relative; width: 66px; height: 82px;
+          border: 2.5px solid rgba(255, 255, 255, 0.55);
+          border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;
+          background: rgba(255, 255, 255, 0.06); overflow: hidden; z-index: 3;
+        }
+        .coffee-liquid {
+          position: absolute; bottom: 0; left: 0; right: 0; height: 0%;
+          background: linear-gradient(180deg, #4b2510 0%, #261106 100%);
+          transition: height 0.2s linear;
+        }
+        .coffee-crema {
+          position: absolute; top: 0; left: 0; right: 0; height: 7px;
+          background: linear-gradient(90deg, #c68346, #e5aa70, #b87338);
+        }
+        .drip-tray {
+          width: 88%; height: 8px; margin-top: 4px; border-radius: 3px;
+          background: repeating-linear-gradient(90deg, #6a6f75 0px, #6a6f75 6px, #1b1d1f 6px, #1b1d1f 10px);
+        }
+        .progress-caption { color: #d6c8b8; font-size: 1.15rem; letter-spacing: 0.06em; }
+        @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+        @media (prefers-reduced-motion: reduce) {
+          .overlay, .header-lintel, .door, .gauge-needle, .coffee-liquid { transition-duration: 0.01ms !important; }
+          .status-dot { animation: none !important; }
+        }
+      `;
+
+      class LithaCoffeeComponentElement extends HTMLElement {
+        constructor() {
+          super();
+          const shadow = this.attachShadow({ mode: 'open' });
+          shadow.innerHTML = `
+            <style>${STYLES}</style>
+            <div class="overlay" role="dialog" aria-modal="true">
+              <div class="cabin-frame doors-open">
+                <div class="header-lintel">
+                  <div class="status-display">
+                    <span class="status-dot"></span>
+                    <span class="js-status-text">PRÉPARATION EN COURS</span>
+                  </div>
+                </div>
+                <div class="doors-container">
+                  <div class="door door-left"></div>
+                  <div class="door door-right">
+                    <div class="litha-dispenser">
+                      <div class="litha-brand-header">
+                        <span class="litha-logo">LITHA</span>
+                        <span class="litha-sub">ESPRESSO • BAR</span>
+                      </div>
+                      <div class="cockpit-gauge-wrapper">
+                        <svg class="gauge-svg" viewBox="0 0 120 120">
+                          <circle cx="60" cy="60" r="54" fill="#0d0c0b" stroke="#2d2925" stroke-width="2" />
+                          <path d="M 86 24 A 44 44 0 0 1 102 48" fill="none" stroke="#2ea043" stroke-width="6" stroke-linecap="round" />
+                          <path d="M 103 53 A 44 44 0 0 1 96 84" fill="none" stroke="#da3633" stroke-width="6" stroke-linecap="round" />
+                          <text x="60" y="42" text-anchor="middle" fill="#8f857b" font-size="10">BAR</text>
+                          <text x="29" y="95" text-anchor="middle" fill="#c87d4b" font-size="10">0</text>
+                          <text x="60" y="13" text-anchor="middle" fill="#e3a878" font-size="10">9</text>
+                          <text x="92" y="95" text-anchor="middle" fill="#da3633" font-size="10">15</text>
+                          <g class="gauge-needle js-gauge-needle" style="transform: rotate(-130deg);">
+                            <polygon points="58,64 62,64 60,21" fill="#ff6b35" />
+                            <circle cx="60" cy="60" r="6" fill="#c87d4b" stroke="#141210" stroke-width="2" />
+                          </g>
+                        </svg>
+                      </div>
+                      <div class="extraction-bay">
+                        <div class="nozzle"></div>
+                        <div class="coffee-stream js-coffee-stream"></div>
+                        <div class="glass-cup">
+                          <div class="coffee-liquid js-coffee-liquid"><div class="coffee-crema"></div></div>
+                        </div>
+                        <div class="drip-tray"></div>
+                      </div>
+                      <div class="progress-caption js-progress-caption">FERMETURE DES PORTES...</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+          this.overlay = shadow.querySelector('.overlay');
+          this.cabin = shadow.querySelector('.cabin-frame');
+          this.needle = shadow.querySelector('.js-gauge-needle');
+          this.stream = shadow.querySelector('.js-coffee-stream');
+          this.liquid = shadow.querySelector('.js-coffee-liquid');
+          this.caption = shadow.querySelector('.js-progress-caption');
+          this.statusText = shadow.querySelector('.js-status-text');
+          this.isLoading = false;
+          this.progress = null;
+          this.raf = null;
+          this.startTime = 0;
+          this.extractTimer = null;
+          this.closeTimer = null;
+        }
+
+        start(opts = {}) {
+          clearTimeout(this.extractTimer);
+          clearTimeout(this.closeTimer);
+
+          this.overlay.classList.toggle('is-modal', Boolean(opts.modal));
+          this.statusText.textContent = opts.label || 'PRÉPARATION EN COURS';
+          this.progress = opts.progress !== undefined ? opts.progress : null;
+          this.isLoading = true;
+
+          // Réinitialisation visuelle
+          this.liquid.style.height = '0%';
+          this.needle.style.transform = 'rotate(-130deg)';
+          this.stream.classList.remove('is-flowing');
+          this.caption.textContent = 'FERMETURE DES PORTES...';
+
+          const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+          if (prefersReduced) {
+            this.cabin.classList.remove('doors-open');
+            this.overlay.classList.add('is-visible');
+            this.stream.classList.add('is-flowing');
+            this.startTime = performance.now();
+            this._runLoop();
+          } else {
+            // 1. Place les portes en position ouverte sans transition
+            this.cabin.classList.add('no-transition', 'doors-open');
+            this.overlay.classList.add('is-visible');
+            void this.cabin.offsetWidth;
+
+            // 2. Déclenche la fermeture des portes vers le centre
+            requestAnimationFrame(() => {
+              this.cabin.classList.remove('no-transition');
+              requestAnimationFrame(() => {
+                this.cabin.classList.remove('doors-open');
+              });
+            });
+
+            // 3. Lance l'extraction une fois les portes fermées
+            this.extractTimer = setTimeout(() => {
+              if (!this.isLoading) return;
+              this.stream.classList.add('is-flowing');
+              this.startTime = performance.now();
+              this._runLoop();
+            }, 650);
+          }
+        }
+
+        _runLoop() {
+          const loop = (now) => {
+            if (!this.isLoading) return;
+            const sec = (now - this.startTime) / 1000;
+            if (this.progress !== null) {
+              const p = Math.max(0, Math.min(100, this.progress));
+              this.needle.style.transform = `rotate(${-130 + (p / 100) * 210}deg)`;
+              this.liquid.style.height = `${p * 0.88}%`;
+              this.caption.textContent = `EXTRACTION : ${Math.round(p)}%`;
+            } else {
+              const asym = 1 - Math.exp(-sec * 0.35);
+              const angle = -130 + asym * 255 + Math.sin(sec * 16) * 2;
+              const fill = 22 + ((Math.sin(sec * 1.6 - Math.PI / 2) + 1) / 2) * 56;
+              this.needle.style.transform = `rotate(${angle.toFixed(1)}deg)`;
+              this.liquid.style.height = `${fill.toFixed(1)}%`;
+              this.caption.textContent = 'PRESSION EN MONTÉE...';
+            }
+            this.raf = requestAnimationFrame(loop);
+          };
+          cancelAnimationFrame(this.raf);
+          this.raf = requestAnimationFrame(loop);
+        }
+
+        setProgress(p) {
+          this.progress = p;
+        }
+
+        stop() {
+          if (!this.isLoading) return;
+          this.isLoading = false;
+          clearTimeout(this.extractTimer);
+          cancelAnimationFrame(this.raf);
+
+          this.needle.style.transform = 'rotate(80deg)';
+          this.liquid.style.height = '88%';
+          this.stream.classList.remove('is-flowing');
+          this.caption.textContent = 'CAFÉ PRÊT • OUVERTURE';
+
+          setTimeout(() => this.cabin.classList.add('doors-open'), 250);
+          this.closeTimer = setTimeout(() => {
+            this.overlay.classList.remove('is-visible');
+            this.liquid.style.height = '0%';
+            this.needle.style.transform = 'rotate(-130deg)';
+          }, 1050);
+        }
+      }
+
+      customElements.define('litha-coffee-component', LithaCoffeeComponentElement);
+
+      window.LithaCoffeeComponent = {
+        _el: null,
+        _get() {
+          if (!this._el) {
+            this._el = document.createElement('litha-coffee-component');
+            document.body.appendChild(this._el);
+          }
+          return this._el;
+        },
+        start(opts) { this._get().start(opts); },
+        setProgress(p) { this._get().setProgress(p); },
+        stop() { this._get().stop(); }
+      };
+    })();
+  </script>
+
+  <script>
+    document.getElementById('btn-indeterminate').addEventListener('click', () => {
+      window.LithaCoffeeComponent.start({ modal: false, label: 'CHARGEMENT EN COURS' });
+      setTimeout(() => window.LithaCoffeeComponent.stop(), 3500);
+    });
+
+    document.getElementById('btn-determinate').addEventListener('click', () => {
+      let pct = 0;
+      window.LithaCoffeeComponent.start({ modal: false, progress: 0 });
+      const timer = setInterval(() => {
+        pct += 10;
+        window.LithaCoffeeComponent.setProgress(pct);
+        if (pct >= 100) {
+          clearInterval(timer);
+          window.LithaCoffeeComponent.stop();
+        }
+      }, 280);
+    });
+
+    document.getElementById('btn-modal').addEventListener('click', () => {
+      window.LithaCoffeeComponent.start({ modal: true, label: 'MODALE LITHA ESPRESSO' });
+      setTimeout(() => window.LithaCoffeeComponent.stop(), 3200);
+    });
+  </script>
+</body>
+</html>
