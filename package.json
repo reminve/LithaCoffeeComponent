@@ -1,7 +1,7 @@
 {
   "name": "litha-coffee-component",
-  "version": "1.0.0",
-  "description": "Loader autonome (portes d'ascenseur + machine Litha Espresso et baromètre cockpit) en mode plein écran ou modale.",
+  "version": "1.1.0",
+  "description": "Loader café pixel-art autonome (portes d'ascenseur, machine Litha Espresso W8, vapeur, mousse et grains de café), responsive et accessible.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -13,7 +13,7 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
-    "./browser": "./dist/litha-coffee-component.global.js",
+    "./browser": "./dist/browser.global.js",
     "./react": {
       "types": "./dist/react/index.d.ts",
       "import": "./dist/react/index.js",

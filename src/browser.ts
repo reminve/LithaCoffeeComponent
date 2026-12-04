@@ -1,6 +1,12 @@
 import { LithaCoffeeComponent } from './index';
 
 if (typeof window !== 'undefined') {
-  (window as unknown as { LithaCoffeeComponent: typeof LithaCoffeeComponent }).LithaCoffeeComponent =
-    LithaCoffeeComponent;
+  const win = window as unknown as {
+    LithaCoffeeComponent: typeof LithaCoffeeComponent;
+    LithaCoffee: typeof LithaCoffeeComponent;
+    lithaLoader: typeof LithaCoffeeComponent;
+  };
+  win.LithaCoffeeComponent = LithaCoffeeComponent;
+  win.LithaCoffee = LithaCoffeeComponent;
+  win.lithaLoader = LithaCoffeeComponent;
 }
