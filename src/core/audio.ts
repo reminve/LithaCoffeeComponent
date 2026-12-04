@@ -8,6 +8,28 @@ interface ManagedTrack {
   fadeRaf: number | null;
 }
 
+const resolvedUrlCache = new Map<string, string>();
+
+function toAudioBlobUrl(src: string): string {
+  const cached = resolvedUrlCache.get(src);
+  if (cached) return cached;
+
+  const marker = ';base64,';
+  const idx = src.indexOf(marker);
+  if (!src.startsWith('data:') || idx === -1 || typeof window === 'undefined') {
+    return src;
+  }
+
+  const binary = window.atob(src.slice(idx + marker.length));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+  resolvedUrlCache.set(src, blobUrl);
+  return blobUrl;
+}
+
 export class LithaAudioEngine {
   private tracks: {
     coffee: ManagedTrack;
@@ -17,7 +39,7 @@ export class LithaAudioEngine {
   private _muted = false;
 
   private createTrack(src: string, targetVolume: number, loop: boolean): ManagedTrack {
-    const audio = new Audio(src);
+    const audio = new Audio(toAudioBlobUrl(src));
     audio.loop = loop;
     audio.preload = 'auto';
     audio.volume = targetVolume;
@@ -28,9 +50,9 @@ export class LithaAudioEngine {
   private getTracks() {
     if (!this.tracks && typeof Audio !== 'undefined') {
       this.tracks = {
-        coffee: this.createTrack(coffeeSoundUrl, 0.55, true),
-        music: this.createTrack(elevatorMusicUrl, 0.3, true),
-        elevator: this.createTrack(elevatorSoundUrl, 0.45, false),
+        coffee: this.createTrack(coffeeSoundUrl, 0.7, true),
+        music: this.createTrack(elevatorMusicUrl, 0.4, true),
+        elevator: this.createTrack(elevatorSoundUrl, 0.6, false),
       };
     }
     return this.tracks;
