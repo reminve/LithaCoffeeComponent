@@ -50,9 +50,9 @@ export class LithaAudioEngine {
   private getTracks() {
     if (!this.tracks && typeof Audio !== 'undefined') {
       this.tracks = {
-        coffee: this.createTrack(coffeeSoundUrl, 0.7, true),
-        music: this.createTrack(elevatorMusicUrl, 0.4, true),
-        elevator: this.createTrack(elevatorSoundUrl, 0.6, false),
+        coffee: this.createTrack(coffeeSoundUrl, 0.35, true),
+        music: this.createTrack(elevatorMusicUrl, 0.22, true),
+        elevator: this.createTrack(elevatorSoundUrl, 0.3, false),
       };
     }
     return this.tracks;
