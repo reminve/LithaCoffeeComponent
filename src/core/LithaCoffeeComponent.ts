@@ -1,3 +1,4 @@
+import { LithaAudioEngine } from './audio';
 import { LOADER_STYLES } from './styles';
 import { createLoaderTemplate } from './template';
 
@@ -153,6 +154,7 @@ export interface LithaCoffeeOptions {
   label?: string;
   progress?: number | null;
   dismissible?: boolean;
+  muted?: boolean;
 }
 
 export class LithaCoffeeComponentElement extends HTMLElement {
@@ -172,6 +174,7 @@ export class LithaCoffeeComponentElement extends HTMLElement {
   private _modal = false;
   private _dismissible = false;
   private _label = 'PRÉPARATION EN COURS';
+  private audio = new LithaAudioEngine();
 
   private rafId: number | null = null;
   private startTime = 0;
@@ -185,7 +188,7 @@ export class LithaCoffeeComponentElement extends HTMLElement {
   };
 
   static get observedAttributes(): string[] {
-    return ['loading', 'progress', 'modal', 'label', 'dismissible'];
+    return ['loading', 'progress', 'modal', 'label', 'dismissible', 'muted'];
   }
 
   constructor() {
@@ -220,6 +223,7 @@ export class LithaCoffeeComponentElement extends HTMLElement {
   disconnectedCallback(): void {
     window.removeEventListener('keydown', this.boundKeyDown);
     this.stopLoop();
+    this.audio.stopAll();
     if (this.openTimer) window.clearTimeout(this.openTimer);
     if (this.closeTimer) window.clearTimeout(this.closeTimer);
     if (this.extractTimer) window.clearTimeout(this.extractTimer);
@@ -242,6 +246,8 @@ export class LithaCoffeeComponentElement extends HTMLElement {
       this.overlayEl.classList.toggle('is-modal', this._modal);
     } else if (name === 'dismissible') {
       this._dismissible = newVal !== null && newVal !== 'false';
+    } else if (name === 'muted') {
+      this.setMuted(newVal !== null && newVal !== 'false');
     } else if (name === 'label') {
       this.setLabel(newVal || 'PRÉPARATION EN COURS');
     }
@@ -251,6 +257,9 @@ export class LithaCoffeeComponentElement extends HTMLElement {
     this._modal = this.hasAttribute('modal') && this.getAttribute('modal') !== 'false';
     this._dismissible =
       this.hasAttribute('dismissible') && this.getAttribute('dismissible') !== 'false';
+    this.audio.setMuted(
+      this.hasAttribute('muted') && this.getAttribute('muted') !== 'false',
+    );
     this.overlayEl.classList.toggle('is-modal', this._modal);
 
     if (this.hasAttribute('label')) {
@@ -271,6 +280,14 @@ export class LithaCoffeeComponentElement extends HTMLElement {
     return this._isLoading;
   }
 
+  public get muted(): boolean {
+    return this.audio.muted;
+  }
+
+  public setMuted(muted: boolean): void {
+    this.audio.setMuted(muted);
+  }
+
   public toggle(options?: LithaCoffeeOptions): void {
     if (this._isLoading) {
       this.stop();
@@ -286,6 +303,9 @@ export class LithaCoffeeComponentElement extends HTMLElement {
     }
     if (options?.dismissible !== undefined) {
       this._dismissible = options.dismissible;
+    }
+    if (options?.muted !== undefined) {
+      this.audio.setMuted(options.muted);
     }
     if (options?.label !== undefined) {
       this.setLabel(options.label);
@@ -318,12 +338,16 @@ export class LithaCoffeeComponentElement extends HTMLElement {
     this.machineEl.classList.remove('is-extracting', 'is-steaming');
     this.captionEl.textContent = 'FERMETURE DES PORTES...';
 
+    this.audio.playElevator();
+    this.audio.playMusic();
+
     if (prefersReduced) {
       this.cabinEl.classList.remove('doors-open');
       this.overlayEl.classList.add('is-visible');
       this.overlayEl.setAttribute('aria-hidden', 'false');
       this.streamEl.classList.add('is-flowing');
       this.machineEl.classList.add('is-extracting');
+      this.audio.playCoffee();
       this.startTime = performance.now();
       this.startLoop();
     } else {
@@ -344,6 +368,7 @@ export class LithaCoffeeComponentElement extends HTMLElement {
         if (!this._isLoading) return;
         this.streamEl.classList.add('is-flowing');
         this.machineEl.classList.add('is-extracting');
+        this.audio.playCoffee();
         this.startTime = performance.now();
         this.startLoop();
       }, 650);
@@ -393,6 +418,7 @@ export class LithaCoffeeComponentElement extends HTMLElement {
     this.streamEl.classList.remove('is-flowing');
     this.machineEl.classList.remove('is-extracting');
     this.machineEl.classList.add('is-steaming');
+    this.audio.stopAll();
     this.captionEl.textContent = 'CAFÉ PRÊT !';
 
     if (this.openTimer) {
@@ -480,6 +506,8 @@ export class LithaCoffeeComponentElement extends HTMLElement {
     if (isComplete) {
       this.streamEl.classList.remove('is-flowing');
       this.machineEl.classList.remove('is-extracting');
+      this.audio.stopCoffee();
+      this.audio.stopElevator();
       this.captionEl.textContent = 'CAFÉ PRÊT !';
     } else {
       this.captionEl.textContent = `EXTRACTION : ${Math.round(clamped)}%`;

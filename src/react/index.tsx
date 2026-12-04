@@ -10,6 +10,7 @@ export interface LithaCoffeeComponentProps {
   progress?: number | null;
   modal?: boolean;
   dismissible?: boolean;
+  muted?: boolean;
   label?: string;
   onComplete?: () => void;
 }
@@ -20,6 +21,7 @@ export interface LithaCoffeeHandle {
   toggle: (options?: LithaCoffeeOptions) => void;
   setProgress: (progress: number | null) => void;
   setLabel: (label: string) => void;
+  setMuted: (muted: boolean) => void;
   isLoading: () => boolean;
 }
 
@@ -33,6 +35,7 @@ export const LithaCoffeeComponent = forwardRef<
       progress = null,
       modal = false,
       dismissible = false,
+      muted = false,
       label = 'PRÉPARATION EN COURS',
       onComplete,
     },
@@ -41,6 +44,7 @@ export const LithaCoffeeComponent = forwardRef<
     const ref = useRef<LithaCoffeeComponentElement | null>(null);
     const progressRef = useRef<number | null>(progress);
     const labelRef = useRef<string>(label);
+    const mutedRef = useRef<boolean>(muted);
 
     useImperativeHandle(
       forwardedRef,
@@ -50,6 +54,7 @@ export const LithaCoffeeComponent = forwardRef<
         toggle: (options) => ref.current?.toggle(options),
         setProgress: (value) => ref.current?.setProgress(value),
         setLabel: (value) => ref.current?.setLabel(value),
+        setMuted: (value) => ref.current?.setMuted(value),
         isLoading: () => ref.current?.isLoading ?? false,
       }),
       [],
@@ -58,6 +63,11 @@ export const LithaCoffeeComponent = forwardRef<
     useEffect(() => {
       progressRef.current = progress;
     }, [progress]);
+
+    useEffect(() => {
+      mutedRef.current = muted;
+      ref.current?.setMuted(muted);
+    }, [muted]);
 
     useEffect(() => {
       labelRef.current = label;
@@ -73,6 +83,7 @@ export const LithaCoffeeComponent = forwardRef<
         el.start({
           modal,
           dismissible,
+          muted: mutedRef.current,
           label: labelRef.current,
           progress: progressRef.current,
         });

@@ -38,7 +38,7 @@ import { LithaCoffeeComponent } from 'litha-coffee-component/react'
 
 ## Personnalisation
 
-Options : `label`, `progress` (`0`–`100` ou `null`), `modal`, `dismissible` (`Échap`).
+Options : `label`, `progress` (`0`–`100` ou `null`), `modal`, `dismissible` (`Échap`), `muted` (couper les sons café/ascenseur).
 
 Variables CSS :
 

@@ -46,6 +46,14 @@ export class LithaCoffeeController {
     this.ensureInstance().setProgress(progress);
   }
 
+  public get muted(): boolean {
+    return this.ensureInstance().muted;
+  }
+
+  public setMuted(muted: boolean): void {
+    this.ensureInstance().setMuted(muted);
+  }
+
   public setLabel(label: string): void {
     this.ensureInstance().setLabel(label);
   }

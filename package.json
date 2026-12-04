@@ -1,6 +1,6 @@
 {
   "name": "litha-coffee-component",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Loader café pixel-art autonome (portes d'ascenseur, machine Litha Espresso W8, vapeur, mousse et grains de café), responsive et accessible.",
   "license": "MIT",
   "type": "module",
@@ -25,7 +25,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsup src/index.ts src/react/index.tsx --format esm,cjs --dts --clean && tsup src/browser.ts --format iife --global-name LithaCoffeeBundle",
+    "build": "tsup src/index.ts src/react/index.tsx --format esm,cjs --dts --clean --loader .mp3=dataurl && tsup src/browser.ts --format iife --global-name LithaCoffeeBundle --loader .mp3=dataurl",
     "prepublishOnly": "npm run build"
   },
   "devDependencies": {
